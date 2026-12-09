@@ -1,0 +1,5 @@
+# Test 3 (development file): only used for testing.
+# Expect: these are marked "Dev" and score LOWER than the production package,
+# and 'py' has an advisory with no fixed release.
+pytest==4.6.0
+py==1.8.0

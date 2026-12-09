@@ -1,0 +1,2 @@
+# Test 3 (production file): this package ships with the app.
+urllib3==1.24.1

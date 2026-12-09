@@ -1,0 +1,5 @@
+# Test 4: only ONE package is declared.
+# requests 2.19.1 requires urllib3<1.24, so an old, vulnerable urllib3 comes in
+# indirectly. Expect: urllib3 shown as Transitive with path
+# project -> requests -> urllib3, and advice to upgrade requests first.
+requests==2.19.1

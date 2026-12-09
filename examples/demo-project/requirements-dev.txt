@@ -1,0 +1,2 @@
+# Development-only tools (scored lower: they do not ship with the app)
+pytest==4.6.0

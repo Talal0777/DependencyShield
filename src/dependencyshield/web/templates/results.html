@@ -1,0 +1,204 @@
+{% extends "base.html" %}
+{% block title %}{{ r.project_name }} · DependencyShield report{% endblock %}
+
+{% block nav %}
+{% if scan_id %}
+<a class="btn ghost" href="/results/{{ scan_id }}/report.json">Download JSON</a>
+<a class="btn ghost" href="/results/{{ scan_id }}/report.html">Download HTML report</a>
+<a class="btn" href="/">New scan</a>
+{% else %}
+<button class="btn ghost" onclick="window.print()">Print / Save as PDF</button>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<section class="scan-head">
+  <div>
+    <p class="eyebrow">Scan report</p>
+    <h1>{{ r.project_name }}</h1>
+    <p class="muted">
+      {{ r.sources | join(" · ") if r.sources else "no files" }}
+      &middot; {{ r.scanned_at }}
+      &middot; <span class="pill">{{ {"environment": "Installed environment", "pypi": "PyPI resolution", "sample": "Sample data"}.get(r.mode, r.mode) }}</span>
+    </p>
+  </div>
+</section>
+
+{% if r.sample %}
+<div class="banner sample">Hypothetical example. Package names, versions and advisories are placeholders &mdash; no real package or CVE is shown.</div>
+{% endif %}
+
+<section class="tiles">
+  <div class="tile"><span>Dependencies scanned</span><strong>{{ stats.dependencies }}</strong><small>{{ stats.direct }} direct · {{ stats.transitive }} transitive</small></div>
+  <div class="tile"><span>Vulnerable packages</span><strong class="c-medium">{{ stats.vulnerable_packages }}</strong><small>{{ stats.vulnerabilities }} known issue{{ "" if stats.vulnerabilities == 1 else "s" }}</small></div>
+  <div class="tile"><span>High priority</span><strong class="c-high">{{ stats.high_priority }}</strong><small>Critical or High</small></div>
+  <div class="tile"><span>Fix available</span><strong class="c-ok">{{ stats.fix_available }}</strong><small>packages with a fixed release</small></div>
+  <div class="tile"><span>Known exploited</span><strong class="c-critical">{{ stats.exploited }}</strong><small>{{ "listed in CISA KEV" if r.kev_available else "KEV not checked" }}</small></div>
+</section>
+
+{% if r.warnings %}
+<details class="warnings"{% if r.warnings | length <= 3 %} open{% endif %}>
+  <summary>{{ r.warnings | length }} note{{ "" if r.warnings|length == 1 else "s" }} from the scan</summary>
+  <ul>{% for w in r.warnings %}<li>{{ w }}</li>{% endfor %}</ul>
+</details>
+{% endif %}
+
+{% if not r.summaries %}
+<section class="card empty">
+  <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 4 7v8c0 7.5 5.1 13.6 12 15 6.9-1.4 12-7.5 12-15V7z"/><path d="m11 16 3.5 3.5L21 13" class="tick"/></svg>
+  <h2>No known vulnerabilities found</h2>
+  <p class="muted">None of the {{ stats.dependencies }} packages matched a known vulnerability in OSV. Re-scan regularly: new advisories are published every day.</p>
+</section>
+{% else %}
+<section class="split">
+  <div class="card table-card">
+    <div class="card-head">
+      <h2>Findings</h2>
+      <span class="muted small">Sorted by project priority, not by severity alone</span>
+    </div>
+    <table class="findings">
+      <thead><tr><th>Package</th><th>Version</th><th>Type</th><th>Use</th><th>Issues</th><th>Priority</th></tr></thead>
+      <tbody>
+      {% for s in r.summaries %}
+        <tr data-target="{{ s.name }}" tabindex="0" class="{{ 'active' if loop.first }}">
+          <td class="pkg">{{ s.name }}{% if s.exploited %} <span class="tag-kev" title="Known exploited (CISA KEV)">KEV</span>{% endif %}</td>
+          <td class="mono">{{ s.version }}</td>
+          <td>{{ "Direct" if s.direct else "Transitive" }}</td>
+          <td>{{ "Prod" if s.usage.value == "production" else "Dev" }}</td>
+          <td>{{ s.findings | length }}</td>
+          <td><span class="badge p-{{ s.priority.value | lower }}">{{ s.priority.value }}</span><span class="score">{{ s.score }}</span></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="details">
+  {% for s in r.summaries %}
+    {% set top = s.findings[0] %}
+    <article class="card detail {{ 'active' if loop.first }}" id="d-{{ s.name }}" data-name="{{ s.name }}">
+      <div class="detail-head">
+        <h2>{{ s.name }} <span class="mono muted">{{ s.version }}</span></h2>
+        <span class="badge p-{{ s.priority.value | lower }}">{{ s.priority.value }} · {{ s.score }}/100</span>
+      </div>
+
+      <dl class="facts">
+        <div><dt>Severity</dt><dd>{{ top.vulnerability.severity | title }}{% if top.vulnerability.cvss_score is not none %}<br><span class="muted small">CVSS {{ "%.1f"|format(top.vulnerability.cvss_score) }}</span>{% endif %}</dd></div>
+        <div><dt>Type</dt><dd>{{ "Direct" if s.direct else "Transitive (depth %d)"|format(s.depth) }}</dd></div>
+        <div><dt>Exploited</dt><dd class="{{ 'c-critical' if s.exploited }}">{{ "Yes" if s.exploited else ("No" if r.kev_available else "Not checked") }}</dd></div>
+        <div><dt>Fixed in</dt><dd class="{{ 'c-ok' if s.fix_version }}">{{ s.fix_version or "No fix yet" }}</dd></div>
+      </dl>
+
+      <h3>Why is this {{ s.priority.value | lower }} priority?</h3>
+      <ul class="reasons">{% for reason in top.reasons %}<li>{{ reason }}</li>{% endfor %}</ul>
+
+      <div class="scorebar" aria-label="Score breakdown">
+        {% for f in top.factors %}{% if f.points > 0 %}
+        <span style="flex:{{ f.points }}" class="seg seg-{{ loop.index0 % 5 }}" title="{{ f.label }}: +{{ f.points }}"></span>
+        {% endif %}{% endfor %}
+        <span style="flex:{{ [100 - top.score, 0] | max }}" class="seg rest"></span>
+      </div>
+      <table class="factors">
+        {% for f in top.factors %}
+        <tr><td><i class="dot seg-{{ loop.index0 % 5 }}"></i>{{ f.label }}</td><td class="muted">{{ f.explanation }}</td><td class="pts">+{{ f.points }}</td></tr>
+        {% endfor %}
+        <tr class="total"><td>Score</td><td></td><td class="pts">{{ top.score }}</td></tr>
+      </table>
+
+      <h3>How it got into your project</h3>
+      <div class="paths">
+      {% for path in s.paths %}
+        <div class="chain">
+          <span class="link root">{{ r.project_name }}</span>
+          {% for p in path %}<span class="arrow">&darr;</span><span class="link {{ 'hot p-' ~ s.priority.value|lower if loop.last }}">{{ p }}</span>{% endfor %}
+        </div>
+      {% endfor %}
+      </div>
+
+      <div class="action">
+        <span>Recommended action</span>
+        <p>{{ s.recommendation }}</p>
+      </div>
+
+      <h3>Vulnerabilities in this package ({{ s.findings | length }})</h3>
+      <ul class="vulns">
+      {% for f in s.findings %}
+        <li>
+          <div class="v-top">
+            <a class="mono" href="https://osv.dev/vulnerability/{{ f.vulnerability.id }}" target="_blank" rel="noopener">{{ f.vulnerability.id }}</a>
+            {% for c in f.vulnerability.cve_ids %}<span class="mono muted">{{ c }}</span>{% endfor %}
+            <span class="badge small p-{{ f.priority.value | lower }}">{{ f.priority.value }}</span>
+          </div>
+          <p>{{ f.vulnerability.summary }}</p>
+          <p class="muted small">{{ f.explanation }}{% if f.vulnerability.fixed_version %} Fixed in {{ f.vulnerability.fixed_version }}.{% endif %}</p>
+        </li>
+      {% endfor %}
+      </ul>
+    </article>
+  {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if svg %}
+<section class="card">
+  <div class="card-head">
+    <h2>Dependency graph</h2>
+    <span class="muted small">{{ "Showing only packages on a path to a vulnerable one" if graph_trimmed else "Every package, left to right by depth" }} · click a highlighted package</span>
+  </div>
+  <div class="graph-wrap">{{ svg | safe }}</div>
+  <div class="legend">
+    {% for p in ["Critical", "High", "Medium", "Low"] %}<span><i class="dot" style="background:{{ colors[p] }}"></i>{{ p }}</span>{% endfor %}
+    <span><i class="dot plain"></i>No known issue</span>
+  </div>
+  {% if full_svg %}
+  <details class="full-graph">
+    <summary>Show the full graph ({{ stats.dependencies }} packages)</summary>
+    <div class="graph-wrap">{{ full_svg | safe }}</div>
+  </details>
+  {% endif %}
+</section>
+{% endif %}
+
+{% if r.packages %}
+{% set vuln = {} %}{% for s in r.summaries %}{% set _ = vuln.update({s.name: s}) %}{% endfor %}
+<section class="card">
+  <details class="all-packages"{% if not r.summaries %} open{% endif %}>
+    <summary>
+      <h2>All scanned packages</h2>
+      <span class="muted small">{{ stats.dependencies }} packages: {{ stats.direct }} you listed, {{ stats.transitive }} pulled in by them</span>
+    </summary>
+    <div class="table-scroll">
+    <table class="findings pkg-table">
+      <thead><tr><th>Package</th><th>Version</th><th>Type</th><th>Use</th><th>Status</th><th>How it got into the project</th></tr></thead>
+      <tbody>
+      {% for p in r.packages | sort(attribute="name") | sort(attribute="depth") %}
+        {% set s = vuln.get(p.name) %}
+        <tr{% if s %} data-target="{{ p.name }}" tabindex="0" title="Show details"{% endif %}>
+          <td class="pkg">{{ p.name }}</td>
+          <td class="mono">{{ p.version or "unknown" }}</td>
+          <td>{{ "Direct" if p.direct else "Transitive (depth " ~ p.depth ~ ")" }}</td>
+          <td>{{ "Prod" if p.usage.value == "production" else "Dev" }}</td>
+          <td>{% if s %}<span class="badge p-{{ s.priority.value | lower }}">{{ s.priority.value }}</span>{% elif p.version %}<span class="muted">No known issue</span>{% else %}<span class="muted">Not checked</span>{% endif %}</td>
+          <td class="muted small">{% if p.paths %}{{ p.paths[0] | join(" → ") }}{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </details>
+</section>
+{% endif %}
+
+<section class="card how">
+  <h2>How the priority score works</h2>
+  <p class="muted">Severity alone is not priority. Each finding gets points for five signals, so every score can be explained line by line.</p>
+  <table class="factors">
+    {% for label, rule in scoring %}<tr><td>{{ label }}</td><td class="muted">{{ rule }}</td></tr>{% endfor %}
+  </table>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>{{ js | safe }}</script>
+{% endblock %}

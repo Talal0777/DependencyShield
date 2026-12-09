@@ -1,0 +1,14 @@
+# Test 7: tricky but valid pip syntax, plus a few lines the tool cannot use.
+# Expect: the good lines are scanned, and the scan shows Notes/warnings for the rest.
+
+-r base.txt                                   # include another file
+flask==2.0.1  # an inline comment
+markupsafe>=2.0                               # not pinned: newest matching version is used
+pywin32==306 ; sys_platform == "win32"        # environment marker
+requests[socks]==2.25.0                       # extras
+certifi==2020.12.5 \
+    --hash=sha256:719a74fb9e33b9bd44cc7f3a8d94bc35e4049deebe19ba7d8e108280cfd59830
+-r missing-file.txt                           # WARNING expected: included file not found
+-e .                                          # WARNING expected: editable entry skipped
+internal-tool @ https://example.com/internal-tool-1.0.tar.gz   # WARNING expected: installed from URL
+this is not a valid requirement!!             # WARNING expected: could not understand

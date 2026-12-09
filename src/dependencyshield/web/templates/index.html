@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}DependencyShield · New scan{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <p class="eyebrow">Python dependency security</p>
+  <h1>Which vulnerable dependency should you fix first?</h1>
+  <p class="lead">DependencyShield finds known vulnerabilities in your project's packages, ranks them using your project's context, explains each result in plain language and shows the path that brought the package in.</p>
+  <ol class="steps">
+    <li><b>Read</b> dependency files</li>
+    <li><b>Match</b> against OSV</li>
+    <li><b>Score</b> with context</li>
+    <li><b>Explain</b> the result</li>
+    <li><b>Show</b> the fix</li>
+  </ol>
+</section>
+
+{% if error %}<div class="banner error">{{ error }}</div>{% endif %}
+
+<section class="card form-card">
+  <form class="scan-form" method="post" action="/scan" enctype="multipart/form-data">
+    <input type="hidden" name="source" value="upload">
+    <div class="tabs" role="tablist">
+      <button type="button" class="on" data-panel="panel-upload">Upload files</button>
+      <button type="button" data-panel="panel-paste">Paste requirements</button>
+      <button type="button" data-panel="panel-folder">Local folder or venv</button>
+    </div>
+
+    <div class="tab-panel" id="panel-upload">
+      <label class="drop">
+        <input type="file" name="files" multiple accept=".txt,.toml,.in">
+        <span><b>Choose requirements*.txt or pyproject.toml</b><br><small class="muted">Files whose names contain dev, test, lint or docs are treated as development dependencies.</small></span>
+      </label>
+    </div>
+
+    <div class="tab-panel" id="panel-paste" hidden>
+      <label class="field">Project name
+        <input type="text" name="project_name" placeholder="my-app">
+      </label>
+      <label class="field">requirements.txt (production)
+        <textarea name="requirements" rows="7" placeholder="flask==2.0.1&#10;requests==2.25.0"></textarea>
+      </label>
+      <label class="field">requirements-dev.txt (optional)
+        <textarea name="requirements_dev" rows="3" placeholder="pytest==7.0.0"></textarea>
+      </label>
+    </div>
+
+    <div class="tab-panel" id="panel-folder" hidden>
+      <label class="field">Project folder on this computer
+        <input type="text" name="folder" placeholder="C:\Users\you\projects\my-app">
+        <small class="muted">Reads requirements*.txt and pyproject.toml from the folder.</small>
+      </label>
+      <label class="field">Virtual environment (optional, most accurate)
+        <input type="text" name="venv" placeholder="C:\Users\you\projects\my-app\.venv">
+        <small class="muted">If given, the exact installed versions and the real dependency tree are used.</small>
+      </label>
+    </div>
+
+    <div class="opts">
+      <label><input type="checkbox" name="offline"> Offline (use cached data only)</label>
+      <label><input type="checkbox" name="prod_only"> Production dependencies only</label>
+    </div>
+
+    <div class="form-actions">
+      <button class="btn" type="submit">Run scan</button>
+      <a class="btn ghost" href="/sample">Try with sample data</a>
+    </div>
+  </form>
+</section>
+{% endblock %}
+
+{% block scripts %}<script src="/static/app.js"></script>{% endblock %}

@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Virtual environments
+.venv*/
+venv/
+
+# Test and coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local output
+reports/
+*.html.out
+report.html
+report.json
+
+# Local notes (not part of the project)
+docs/GUIDE.md
+*.pptx
+*.docx

@@ -1,0 +1,5 @@
+# Test 10: copy these lines into the web "Paste requirements" tab (production box).
+flask==1.0
+requests==2.20.0
+jinja2==2.10.1
+pyyaml==5.1

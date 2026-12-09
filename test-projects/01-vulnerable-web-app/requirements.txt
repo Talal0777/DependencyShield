@@ -1,0 +1,7 @@
+# Test 1: a production web app pinned to OLD versions with well-known CVEs.
+# Expect: many findings, several Critical/High, fixes available for most.
+django==2.2.0
+pillow==8.0.0
+urllib3==1.24.1
+pyyaml==5.3
+jinja2==2.10

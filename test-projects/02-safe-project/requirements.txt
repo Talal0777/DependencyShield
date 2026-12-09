@@ -1,0 +1,6 @@
+# Test 2: small, recent versions of low-risk libraries.
+# Expect: no (or almost no) vulnerable packages - the "clean" result screen.
+click==8.1.7
+colorama==0.4.6
+six==1.16.0
+attrs==24.2.0

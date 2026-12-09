@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}DependencyShield{% endblock %}</title>
+  {% if standalone %}
+  <style>{{ css | safe }}</style>
+  {% else %}
+  <link rel="stylesheet" href="/static/style.css">
+  {% endif %}
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 4 7v8c0 7.5 5.1 13.6 12 15 6.9-1.4 12-7.5 12-15V7z' fill='%2334d399'/%3E%3C/svg%3E">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="{{ '/' if not standalone else '#' }}">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 4 7v8c0 7.5 5.1 13.6 12 15 6.9-1.4 12-7.5 12-15V7z"/><path d="m11 16 3.5 3.5L21 13" class="tick"/></svg>
+      <span>DependencyShield</span>
+    </a>
+    <nav>{% block nav %}{% endblock %}</nav>
+  </header>
+  <main class="wrap">
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="foot">
+    DependencyShield {{ version }} &middot; vulnerability data from <a href="https://osv.dev" target="_blank" rel="noopener">OSV.dev</a>,
+    exploitation data from the <a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog" target="_blank" rel="noopener">CISA KEV catalog</a>
+  </footer>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

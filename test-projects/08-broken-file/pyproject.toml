@@ -1,0 +1,5 @@
+# Test 8: invalid TOML on purpose (missing closing quote and bracket).
+# Expect: a clear error message, not a crash / Python traceback.
+[project
+name = "broken
+dependencies = ["flask==2.0.1"
